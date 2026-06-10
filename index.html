@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encriptar / Desencriptar &mdash; Triple DES (Java Compatible)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .container {
+            width: 100%; max-width: 720px;
+            background: rgba(30,41,59,0.8); backdrop-filter: blur(20px);
+            border: 1px solid rgba(148,163,184,0.15); border-radius: 24px;
+            padding: 36px; box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+        }
+        h1 { font-size: 1.75rem; font-weight: 700; color: #e2e8f0; text-align: center; margin-bottom: 4px; letter-spacing: -0.5px; }
+        .subtitle { text-align: center; color: #94a3b8; font-size: 0.875rem; margin-bottom: 32px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+        textarea, input[type="text"] {
+            width: 100%; padding: 14px 16px; font-size: 0.95rem;
+            font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+            background: rgba(15,23,42,0.7); border: 1px solid rgba(148,163,184,0.2);
+            border-radius: 12px; color: #e2e8f0; resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+        }
+        textarea:focus, input[type="text"]:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,0.15); }
+        textarea { min-height: 80px; }
+        .btn {
+            padding: 10px 20px; font-size: 0.875rem; font-weight: 600; border: none;
+            border-radius: 10px; cursor: pointer; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-sm { padding: 8px 14px; font-size: 0.8rem; border-radius: 8px; }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+        .btn-primary:hover { background: linear-gradient(135deg, #60a5fa, #3b82f6); box-shadow: 0 6px 16px rgba(37,99,235,0.4); }
+        .btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,0.3); }
+        .btn-success:hover { background: linear-gradient(135deg, #4ade80, #22c55e); box-shadow: 0 6px 16px rgba(22,163,74,0.4); }
+        .btn-outline { background: transparent; color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+        .btn-outline:hover { background: rgba(148,163,184,0.1); border-color: #94a3b8; }
+        .btn-amber { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; box-shadow: 0 4px 12px rgba(217,119,6,0.3); }
+        .btn-amber:hover { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+        .btn-rose { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; box-shadow: 0 4px 12px rgba(225,29,72,0.3); }
+        .btn-rose:hover { background: linear-gradient(135deg, #fb7185, #f43f5e); }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .separator { border: none; border-top: 1px solid rgba(148,163,184,0.12); margin: 16px 0; }
+        .result-area {
+            background: rgba(15,23,42,0.6); border: 1px solid rgba(148,163,184,0.15);
+            border-radius: 12px; padding: 16px; min-height: 60px; word-break: break-all;
+            color: #cbd5e1; font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+            font-size: 0.9rem; line-height: 1.5; max-height: 200px; overflow-y: auto; position: relative;
+        }
+        .result-area.empty { color: #475569; font-style: italic; font-family: 'Segoe UI', system-ui, sans-serif; }
+        .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .result-header label { margin-bottom: 0; }
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: #22c55e; color: #fff; padding: 10px 24px; border-radius: 10px;
+            font-size: 0.85rem; font-weight: 600; pointer-events: none; opacity: 0;
+            transition: opacity 0.3s; z-index: 100;
+        }
+        .toast.show { opacity: 1; }
+        .key-info { font-size: 0.72rem; color: #64748b; margin-top: 6px; }
+        .error-box { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 10px; padding: 12px 16px; color: #fca5a5; font-size: 0.82rem; display: none; }
+        .error-box.visible { display: block; }
+        .info-box { background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.2); border-radius: 10px; padding: 10px 14px; color: #7dd3fc; font-size: 0.78rem; margin-bottom: 16px; }
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem;
+            font-weight: 600; background: rgba(56,189,248,0.2); color: #7dd3fc; margin-left: 6px;
+        }
+        .step-label { font-size: 0.75rem; color: #64748b; margin-top: 4px; }
+        @media (max-width: 600px) {
+            .container { padding: 24px 16px; border-radius: 16px; }
+            h1 { font-size: 1.35rem; }
+            .btn-group { flex-direction: column; }
+            .btn { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Encriptar / Desencriptar</h1>
+        <p class="subtitle">Triple DES &middot; ECB &middot; PKCS5Padding &middot; Java Compatible</p>
+
+        <div class="info-box">
+            <strong>Derivaci&oacute;n de llave (igual que Java):</strong><br>
+            <code>Base64(llave)</code> &rarr; decode &rarr; <code>secretKey (UTF-8)</code> &rarr; <code>MD5(secretKey)</code> &rarr; primeros 24 bytes &rarr; <em>DESedeKeySpec</em>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+
+        <div class="form-group">
+            <label for="llave">Llave <span class="badge">Base64</span></label>
+            <textarea id="llave" rows="2" placeholder="Llave en Base64... ej: bW90b3JwYWdvcw==" oninput="actualizarKeyInfo()"></textarea>
+            <p class="key-info" id="keyInfo"></p>
+        </div>
+
+        <div class="form-group">
+            <label for="texto">Texto</label>
+            <textarea id="texto" placeholder="Texto a encriptar o texto encriptado (Base64) para desencriptar..."></textarea>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="encriptar(false)">Encriptar</button>
+            <button class="btn btn-success" onclick="desencriptar(false)">Desencriptar</button>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-amber" onclick="encriptar(true)">Encriptar x2</button>
+            <button class="btn btn-rose" onclick="desencriptar(true)">Desencriptar x2</button>
+            <button class="btn btn-outline btn-sm" onclick="probarMotorPagos()">Cargar ejemplo</button>
+            <button class="btn btn-outline btn-sm" onclick="limpiar()">Limpiar</button>
+        </div>
+
+        <div class="info-box" style="margin-top:8px;">
+            <strong>Casos de prueba (llave: bW90b3JwYWdvcw==)</strong>
+            <div id="testCases"></div>
+        </div>
+
+        <hr class="separator">
+
+        <div class="result-header">
+            <label>Resultado</label>
+            <button class="btn btn-outline btn-sm" id="btnCopy" onclick="copiarResultado()" style="display:none;">Copiar</button>
+        </div>
+        <div class="result-area empty" id="resultado">El resultado aparecer&aacute; aqu&iacute;...</div>
+        <p class="step-label" id="stepInfo"></p>
+    </div>
+
+    <div class="toast" id="toast">Copiado al portapapeles</div>
+
+    <script>
+        var currentResult = '';
+        var lastSteps = '';
+
+        function derivarLlave(llaveBase64) {
+            var decoded = CryptoJS.enc.Base64.parse(llaveBase64);
+            var secretKey = CryptoJS.enc.Utf8.stringify(decoded);
+            var md5 = CryptoJS.MD5(secretKey);
+            var md5Hex = md5.toString(CryptoJS.enc.Hex);
+            var keyHex = (md5Hex + '0000000000000000').substring(0, 48);
+            return {
+                keyWA: CryptoJS.enc.Hex.parse(keyHex),
+                keyHex: keyHex,
+                secretKey: secretKey
+            };
+        }
+
+        function encriptar(dosVeces) {
+            var llave = document.getElementById('llave').value.trim();
+            var texto = document.getElementById('texto').value.trim();
+
+            if (!llave || !texto) {
+                mostrarError('Ingresa la llave Base64 y el texto.');
+                return;
+            }
+
+            try {
+                var derivada = derivarLlave(llave);
+                var steps = 'secretKey: "' + derivada.secretKey + '" | MD5 keyHex: ' + derivada.keyHex;
+                var result = texto;
+                var iteraciones = dosVeces ? 2 : 1;
+                for (var i = 0; i < iteraciones; i++) {
+                    var encrypted = CryptoJS.TripleDES.encrypt(result, derivada.keyWA, {
+                        mode: CryptoJS.mode.ECB,
+                        padding: CryptoJS.pad.Pkcs7
+                    });
+                    result = encrypted.ciphertext.toString(CryptoJS.enc.Base64);
+                    steps += (dosVeces ? ' | enc' + (i+1) + ': ' + result : '');
+                }
+                mostrarResultado(result, steps);
+            } catch (e) {
+                mostrarError('Error al encriptar: ' + e.message);
+            }
+        }
+
+        function desencriptar(dosVeces) {
+            var llave = document.getElementById('llave').value.trim();
+            var texto = document.getElementById('texto').value.trim();
+
+            if (!llave || !texto) {
+                mostrarError('Ingresa la llave Base64 y el texto encriptado.');
+                return;
+            }
+
+            try {
+                var derivada = derivarLlave(llave);
+                var steps = 'secretKey: "' + derivada.secretKey + '" | MD5 keyHex: ' + derivada.keyHex;
+                var result = texto;
+                var iteraciones = dosVeces ? 2 : 1;
+                for (var i = 0; i < iteraciones; i++) {
+                    var ciphertextWA = CryptoJS.enc.Base64.parse(result);
+                    if (ciphertextWA.sigBytes === 0) {
+                        mostrarError('El texto no es un Base64 v\u00e1lido.');
+                        return;
+                    }
+                    var cp = CryptoJS.lib.CipherParams.create({ ciphertext: ciphertextWA });
+                    var decrypted = CryptoJS.TripleDES.decrypt(cp, derivada.keyWA,
+                        { mode: CryptoJS.mode.ECB, padding: CryptoJS.pad.Pkcs7 }
+                    );
+                    result = CryptoJS.enc.Utf8.stringify(decrypted);
+                    if (!result && i < iteraciones - 1) {
+                        result = CryptoJS.enc.Base64.stringify(decrypted.ciphertext || decrypted);
+                    }
+                    steps += (dosVeces ? ' | dec' + (i+1) + ': ' + result : '');
+                }
+                if (!result) {
+                    mostrarError('No se pudo desencriptar. Verifica la llave y el texto.');
+                    return;
+                }
+                mostrarResultado(result, steps);
+            } catch (e) {
+                mostrarError('Error al desencriptar: ' + e.message);
+            }
+        }
+
+        function mostrarResultado(texto, steps) {
+            var resultado = document.getElementById('resultado');
+            var btnCopy = document.getElementById('btnCopy');
+            document.getElementById('errorBox').classList.remove('visible');
+            resultado.classList.remove('empty');
+            resultado.textContent = texto;
+            resultado.style.color = '#cbd5e1';
+            btnCopy.style.display = 'inline-flex';
+            currentResult = texto;
+            document.getElementById('stepInfo').textContent = steps || '';
+        }
+
+        function mostrarError(msg) {
+            var errorBox = document.getElementById('errorBox');
+            errorBox.textContent = msg;
+            errorBox.classList.add('visible');
+            document.getElementById('resultado').classList.add('empty');
+            document.getElementById('resultado').textContent = 'El resultado aparecer\u00e1 aqu\u00ed...';
+            document.getElementById('resultado').style.color = '';
+            document.getElementById('btnCopy').style.display = 'none';
+            document.getElementById('stepInfo').textContent = '';
+            currentResult = '';
+        }
+
+        function copiarResultado() {
+            if (!currentResult) return;
+            navigator.clipboard.writeText(currentResult).then(function() {
+                var toast = document.getElementById('toast');
+                toast.classList.add('show');
+                setTimeout(function() { toast.classList.remove('show'); }, 1800);
+            });
+        }
+
+        function actualizarKeyInfo() {
+            var llave = document.getElementById('llave').value.trim();
+            if (!llave) {
+                document.getElementById('keyInfo').textContent = '';
+                return;
+            }
+            try {
+                var derivada = derivarLlave(llave);
+                document.getElementById('keyInfo').textContent =
+                    'secretKey: "' + derivada.secretKey + '" | MD5: ' + derivada.keyHex;
+            } catch(e) {
+                document.getElementById('keyInfo').textContent = 'Base64 invalido';
+            }
+        }
+
+        function limpiar() {
+            document.getElementById('texto').value = '';
+            document.getElementById('resultado').classList.add('empty');
+            document.getElementById('resultado').textContent = 'El resultado aparecer\u00e1 aqu\u00ed...';
+            document.getElementById('resultado').style.color = '';
+            document.getElementById('btnCopy').style.display = 'none';
+            document.getElementById('errorBox').classList.remove('visible');
+            document.getElementById('keyInfo').textContent = '';
+            document.getElementById('stepInfo').textContent = '';
+            currentResult = '';
+        }
+
+        function probarMotorPagos() {
+            document.getElementById('llave').value = 'bW90b3JwYWdvcw==';
+            document.getElementById('texto').value = 'vCPl+B/kZrU/h7tX2tUjXpxq+YtwkE8X0JKW4WO+oud91YhIeQ/T5RwcEfGHATPXMUqdR2PfyeHp9Cjm3bn1sg==';
+            document.getElementById('keyInfo').textContent = '';
+            document.getElementById('stepInfo').textContent = '';
+        }
+
+        function probarCaso(label, encrypted, expectedPlain) {
+            document.getElementById('llave').value = 'bW90b3JwYWdvcw==';
+            document.getElementById('texto').value = encrypted;
+            actualizarKeyInfo();
+            document.getElementById('keyInfo').textContent +=
+                ' | Texto plano esperado: ' + expectedPlain;
+            desencriptar(true);
+        }
+
+        function renderTestCases() {
+            var casos = [
+                { label: 'Comercio', enc: 'XBFlTNYIGiBrZCunif+29zPiAQDbfTeD6fQo5t259bI=', plain: '456879852' },
+                { label: 'Usuario',  enc: 'hgmeSSRVxqKoL+tJs+rf9czAvIS2Oiq4H03SrzRwL0qwy0wg1RuXhQCp+o0uR44t', plain: 'integraciones@niubiz.com.pe' },
+                { label: 'Password', enc: 'cwFSpN30Tl4TQ8SDbTsI4zFKnUdj38nh6fQo5t259bI=', plain: '_7z3@8fF' }
+            ];
+            var html = '';
+            for (var i = 0; i < casos.length; i++) {
+                var c = casos[i];
+                html += '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:0.78rem;flex-wrap:wrap;">';
+                html += '<span style="color:#e2e8f0;min-width:70px;font-weight:600;">' + c.label + '</span>';
+                html += '<code style="color:#94a3b8;flex:1;word-break:break-all;min-width:200px;">' + c.enc + '</code>';
+                html += '<span style="color:#4ade80;">&rarr; ' + c.plain + '</span>';
+                html += '<button class="btn btn-sm btn-outline" onclick="probarCaso(\'' + c.label + '\',\'' + c.enc + '\',\'' + c.plain + '\')">Probar</button>';
+                html += '</div>';
+            }
+            document.getElementById('testCases').innerHTML = html;
+        }
+
+        (function autotest() {
+            try {
+                if (typeof CryptoJS === 'undefined') throw new Error('CryptoJS no se carg\u00f3.');
+                var derivada = derivarLlave('bW90b3JwYWdvcw==');
+                if (derivada.secretKey !== 'motorpagos')
+                    throw new Error('secretKey mismatch: ' + derivada.secretKey);
+                var enc = CryptoJS.TripleDES.encrypt('123', derivada.keyWA,
+                    { mode: CryptoJS.mode.ECB, padding: CryptoJS.pad.Pkcs7 });
+                var ct = enc.ciphertext.toString(CryptoJS.enc.Base64);
+                var cp = CryptoJS.lib.CipherParams.create({ ciphertext: CryptoJS.enc.Base64.parse(ct) });
+                var dec = CryptoJS.TripleDES.decrypt(cp, derivada.keyWA,
+                    { mode: CryptoJS.mode.ECB, padding: CryptoJS.pad.Pkcs7 });
+                var decStr = CryptoJS.enc.Utf8.stringify(dec);
+                if (decStr !== '123') throw new Error('Roundtrip failed: ' + decStr);
+                console.log('Autotest OK - encrypt 123: ' + ct);
+                renderTestCases();
+            } catch (e) {
+                console.error('Autotest FAILED: ' + e.message);
+                document.getElementById('resultado').textContent = 'ERROR: ' + e.message;
+                document.getElementById('resultado').classList.remove('empty');
+                document.getElementById('resultado').style.color = '#f87171';
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+jndis:
+  - bd_name: MPDB
+    jndi_name: pe.com.claro.jbdc.datasources.noXA.motorpagos

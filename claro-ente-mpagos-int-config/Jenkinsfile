@@ -1,0 +1,11 @@
+@Library('master-library-bitbucket-new')_
+
+springBootPipelineV3(nombreDeCompilado: "claro-ente-mpagos-int-config",
+dominio: "EAI_PLATAFORMA_EMPRESARIAL",
+projectKeySonar: "claro-ente-mpagos-int-config_DESA",
+nombre_aplicacion: "claro-ente-mpagos-int-config",
+publicado_raiz_produccion: "/opt/microservicios",
+publicado_carpeta_produccion: "claro-ente-mpagos-int-config",
+applicationproperties: "SI",
+dir_properties: "claro-ente-mpagos-int-config"
+)
